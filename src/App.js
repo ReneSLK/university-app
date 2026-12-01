@@ -84,7 +84,6 @@ const BASE_ASSESSMENTS = [
   { id: 1, module: "COS1501-26-Y", title: "Assignment 01", type: "Assignment", due: "2026-05-15", weight: "10%", description: "Assignment covering sets, Venn diagrams, and basic set operations. Submit via myUnisa.", venue: "Online — myUnisa Submission", instructions: "Submit your completed answer file before the due date. Late submissions will not be accepted.", attachments: [{ name: "COS1501_Assignment01.pdf", size: "420 KB", type: "pdf" }], quizId: null, locked: false, releaseDate: null },
   { id: 2, module: "COS1501-26-Y", title: "Assignment 02", type: "Assignment", due: "2026-06-10", weight: "10%", description: "Assignment covering propositional logic, truth tables, and logical equivalences from the Study Guide.", venue: "Online — myUnisa Submission", instructions: "Work through all questions. Show all steps clearly for partial marks.", attachments: [{ name: "COS1501_Assignment02.pdf", size: "380 KB", type: "pdf" }, { name: "Assignment02_Memo.pdf", size: "210 KB", type: "pdf" }], quizId: null, locked: true, releaseDate: "2026-06-05" },
   { id: 3, module: "COS1511-26-Y", title: "Assignment 01", type: "Assignment", due: "2026-05-20", weight: "15%", description: "Practical programming assignment requiring a working C++ program. You must submit both the source code (.cpp) and a short explanation of your design decisions.", venue: "Online — myUnisa Submission", instructions: "Submit your .cpp source file. Ensure your program compiles without errors before submitting.", attachments: [{ name: "COS1511_Assignment01_Spec.pdf", size: "560 KB", type: "pdf" }, { name: "Starter_Template.cpp", size: "12 KB", type: "doc" }], quizId: null, locked: false, releaseDate: null },
-  { id: 4, module: "COS1511-26-Y", title: "Semester Test", type: "Test", due: "2026-07-08", weight: "25%", description: "Closed-book semester test covering all topics in the Study Guide up to and including functions and structs. The test will be written in the allocated computer lab.", venue: "Computer Lab — venue to be confirmed", instructions: "Bring your student card. Arrive at least 15 minutes early. No notes allowed.", attachments: [{ name: "SemesterTest_Scope.pdf", size: "180 KB", type: "pdf" }], quizId: "quiz_cos1511_1", locked: true, releaseDate: "2026-07-01" },
 ];
 
 const BASE_ANNOUNCEMENTS = [
@@ -232,10 +231,11 @@ const BackButton = ({ onClick, label = "Back" }) => (
     <Ic icon={ArrowLeft} size={15} color={theme.orange} />{label}
   </button>
 );
-const FieldInput = ({ value, onChange, placeholder, type = "text", icon: Icon, rightEl }) => (
+const FieldInput = ({ value, onChange, placeholder, type = "text", icon: Icon, rightEl, onEnter }) => (
   <div style={{ position: "relative" }}>
     {Icon && <div style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}><Ic icon={Icon} size={15} color={theme.textMuted} /></div>}
     <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
+      onKeyDown={e => { if (e.key === "Enter" && onEnter) onEnter(); }}
       style={{ width: "100%", border: `1.5px solid ${theme.border}`, borderRadius: 12, padding: Icon ? "12px 38px 12px 36px" : "12px 14px", fontSize: 16, background: theme.offWhite, color: theme.textPrimary, outline: "none", boxSizing: "border-box", fontFamily: "inherit" }}
       onFocus={e => e.target.style.borderColor = theme.orange} onBlur={e => e.target.style.borderColor = theme.border} />
     {rightEl && <div style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", cursor: "pointer" }}>{rightEl}</div>}
@@ -279,6 +279,7 @@ const LoginScreen = ({ onLogin }) => {
   const [loading, setLoading] = useState(false);
   const hints = role === "student" ? { u: "lerato.dlamini", p: "student123" } : { u: "prof.mokoena", p: "lecturer123" };
   const handleLogin = () => {
+    if (loading) return;
     if (!username || !password) { setError("Please enter your credentials."); return; }
     setLoading(true); setError("");
     setTimeout(() => {
@@ -315,11 +316,11 @@ const LoginScreen = ({ onLogin }) => {
           </div>
           <div style={{ marginBottom: 12 }}>
             <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: theme.textSecondary, marginBottom: 5 }}>Username</label>
-            <FieldInput value={username} onChange={setUsername} placeholder={hints.u} icon={User} />
+            <FieldInput value={username} onChange={setUsername} placeholder={hints.u} icon={User} onEnter={handleLogin} />
           </div>
           <div style={{ marginBottom: 8 }}>
             <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: theme.textSecondary, marginBottom: 5 }}>Password</label>
-            <FieldInput value={password} onChange={setPassword} placeholder="Enter your password" type={showPass ? "text" : "password"} icon={Lock}
+            <FieldInput value={password} onChange={setPassword} placeholder="Enter your password" type={showPass ? "text" : "password"} icon={Lock} onEnter={handleLogin}
               rightEl={<div onClick={() => setShowPass(p => !p)}><Ic icon={showPass ? EyeOff : Eye} size={16} color={theme.textMuted} /></div>} />
           </div>
           <div style={{ textAlign: "right", marginBottom: 18 }}>
@@ -457,11 +458,11 @@ const QuizBuilder = ({ moduleCode, onClose, onPublish, editQuiz = null }) => {
 };
 
 // ─── ASSESSMENT FORM ──────────────────────────────────────────
-const AssessmentForm = ({ moduleOptions, onBack, onSave, editItem = null }) => {
-  const isExam = editItem?.type === "Exam";
+const AssessmentForm = ({ moduleOptions, onBack, onSave, editItem = null, initialType = null }) => {
+  const isExam = (editItem?.type || initialType) === "Exam";
   const [form, setForm] = useState({
     module: editItem?.module || "", title: editItem?.title || "",
-    type: editItem?.type || "Assignment", due: editItem?.due || "",
+    type: editItem?.type || initialType || "Assignment", due: editItem?.due || "",
     weight: editItem?.weight || "", description: editItem?.description || "",
     venue: editItem?.venue || "", instructions: editItem?.instructions || "",
     locked: editItem?.locked || false, releaseDate: editItem?.releaseDate || "",
@@ -1857,6 +1858,7 @@ const LecturerModules = ({ data, quizzesDb, onPublishQuiz, moduleOptions, assess
 const LecturerAssessments = ({ data, assessmentsDb, moduleOptions, onAdd, onEdit, onDelete, quizzesDb, onPublishQuiz }) => {
   const [view, setView] = useState("list"); // list | add | edit
   const [editItem, setEditItem] = useState(null);
+  const [presetType, setPresetType] = useState(null);
   const [collapsed, setCollapsed] = useState({});
   const [confirmDelete, setConfirmDelete] = useState(null);
   const moduleColors = {};
@@ -1865,39 +1867,22 @@ const LecturerAssessments = ({ data, assessmentsDb, moduleOptions, onAdd, onEdit
   assessmentsDb.forEach(a => { if (!grouped[a.module]) grouped[a.module] = []; grouped[a.module].push(a); });
 
   if (view === "add" || view === "edit") return (
-    <AssessmentForm moduleOptions={moduleOptions} onBack={() => { setView("list"); setEditItem(null); }} editItem={editItem}
-      onSave={(item) => { if (editItem) onEdit(item); else onAdd(item); setView("list"); setEditItem(null); }} />
+    <AssessmentForm moduleOptions={moduleOptions} onBack={() => { setView("list"); setEditItem(null); setPresetType(null); }} editItem={editItem} initialType={presetType}
+      onSave={(item) => { if (view === "edit") onEdit(item); else onAdd(item); setView("list"); setEditItem(null); setPresetType(null); }} />
   );
 
   return (
     <div style={{ padding: "0 16px 16px" }}>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 16 }}>
-        <button onClick={() => { setEditItem(null); setView("add"); }}
+        <button onClick={() => { setEditItem(null); setPresetType(null); setView("add"); }}
           style={{ background: theme.orange, border: "none", borderRadius: 12, padding: "12px", color: "#fff", fontWeight: 700, fontSize: 12, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontFamily: "inherit" }}>
           <Ic icon={FolderPlus} size={16} color="#fff" />New Assessment
         </button>
-        <button onClick={() => { setEditItem({ type: "Exam" }); setView("add"); }}
+        <button onClick={() => { setEditItem(null); setPresetType("Exam"); setView("add"); }}
           style={{ background: theme.darkRed, border: "none", borderRadius: 12, padding: "12px", color: "#fff", fontWeight: 700, fontSize: 12, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontFamily: "inherit" }}>
           <Ic icon={ShieldCheck} size={16} color="#fff" />Schedule Exam
         </button>
       </div>
-
-      {confirmDelete && (
-        <div style={{ background: theme.red + "10", border: `1.5px solid ${theme.red}33`, borderRadius: 14, padding: "14px", marginBottom: 14 }}>
-          <p style={{ margin: "0 0 10px", fontWeight: 700, fontSize: 13, color: theme.textPrimary }}>Delete "{confirmDelete.title}"?</p>
-          <p style={{ margin: "0 0 12px", fontSize: 12, color: theme.textMuted }}>This will remove it from the student view. This cannot be undone.</p>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={() => { onDelete(confirmDelete.id); setConfirmDelete(null); }}
-              style={{ flex: 1, background: theme.red, border: "none", borderRadius: 10, padding: "10px", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
-              <Ic icon={Trash2} size={13} color="#fff" />Delete
-            </button>
-            <button onClick={() => setConfirmDelete(null)}
-              style={{ flex: 1, background: theme.surfaceAlt, border: `1.5px solid ${theme.border}`, borderRadius: 10, padding: "10px", color: theme.textMuted, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
 
       {Object.keys(grouped).length === 0 && <div style={{ textAlign: "center", padding: "36px 0", color: theme.textMuted }}><Ic icon={FolderPlus} size={36} color={theme.border} /><p style={{ fontWeight: 700, marginTop: 8 }}>No assessments yet</p></div>}
 
@@ -1924,16 +1909,32 @@ const LecturerAssessments = ({ data, assessmentsDb, moduleOptions, onAdd, onEdit
                 </div>
                 <p style={{ margin: "0 0 2px", fontWeight: 700, fontSize: 13, color: theme.textPrimary }}>{a.title}</p>
                 <p style={{ margin: "0 0 9px", fontSize: 11, color: theme.textMuted }}>Due: {new Date(a.due).toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" })} · Weight: {a.weight}</p>
-                <div style={{ display: "flex", gap: 7, paddingTop: 9, borderTop: `1px solid ${theme.border}` }}>
-                  <button onClick={() => { setEditItem(a); setView("edit"); }}
-                    style={{ flex: 1, background: theme.orange + "15", border: `1.5px solid ${theme.orange}33`, borderRadius: 9, padding: "8px", fontSize: 12, fontWeight: 700, color: theme.orange, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
-                    <Ic icon={Edit3} size={13} color={theme.orange} />Edit
-                  </button>
-                  <button onClick={() => setConfirmDelete(a)}
-                    style={{ flex: 1, background: theme.red + "15", border: `1.5px solid ${theme.red}33`, borderRadius: 9, padding: "8px", fontSize: 12, fontWeight: 700, color: theme.red, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
-                    <Ic icon={Trash2} size={13} color={theme.red} />Delete
-                  </button>
-                </div>
+                {confirmDelete?.id === a.id ? (
+                  <div style={{ paddingTop: 9, borderTop: `1px solid ${theme.border}` }}>
+                    <p style={{ margin: "0 0 9px", fontSize: 12, color: theme.textSecondary, lineHeight: 1.5 }}>Delete <strong>{a.title}</strong>? It will be removed from the student view too.</p>
+                    <div style={{ display: "flex", gap: 7 }}>
+                      <button onClick={() => { onDelete(a.id); setConfirmDelete(null); }}
+                        style={{ flex: 1, background: theme.red, border: "none", borderRadius: 9, padding: "9px", fontSize: 12, fontWeight: 700, color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
+                        <Ic icon={Trash2} size={13} color="#fff" />Yes, delete
+                      </button>
+                      <button onClick={() => setConfirmDelete(null)}
+                        style={{ flex: 1, background: theme.surfaceAlt, border: `1.5px solid ${theme.border}`, borderRadius: 9, padding: "9px", fontSize: 12, fontWeight: 700, color: theme.textMuted, cursor: "pointer" }}>
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", gap: 7, paddingTop: 9, borderTop: `1px solid ${theme.border}` }}>
+                    <button onClick={() => { setEditItem(a); setView("edit"); }}
+                      style={{ flex: 1, background: theme.orange + "15", border: `1.5px solid ${theme.orange}33`, borderRadius: 9, padding: "8px", fontSize: 12, fontWeight: 700, color: theme.orange, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
+                      <Ic icon={Edit3} size={13} color={theme.orange} />Edit
+                    </button>
+                    <button onClick={() => setConfirmDelete(a)}
+                      style={{ flex: 1, background: theme.red + "15", border: `1.5px solid ${theme.red}33`, borderRadius: 9, padding: "8px", fontSize: 12, fontWeight: 700, color: theme.red, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
+                      <Ic icon={Trash2} size={13} color={theme.red} />Delete
+                    </button>
+                  </div>
+                )}
               </Card>
             ))}
           </div>
