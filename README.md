@@ -66,7 +66,7 @@ The app opens at `http://localhost:3000`.
 
 | Role | Username | Password |
 |---|---|---|
-| Student | `lerato.dlamini` | `student123` |
+| Student | `rene.seleka` | `student123` |
 | Lecturer | `prof.mokoena` | `lecturer123` |
 
 ---
