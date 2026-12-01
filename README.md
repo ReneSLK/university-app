@@ -48,10 +48,10 @@
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/unisa-mymodules.git
+git clone https://github.com/ReneSLK/university-app.git
 
 # Navigate into the project
-cd unisa-mymodules
+cd university-app
 
 # Install dependencies
 npm install
